@@ -4,6 +4,7 @@
 
 | Скрипт | Версия | Описание | |
 |---|---|---|---|
+| `battle_damage_tooltip_gm` | 3.2.3 | Просмотр урона любого отряда, улучшенный лог боя, фиксы и фичи. Форк с совместимостью с battleHelper (fixed) | [Установить](https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/battle_damage_tooltip_gm.user.js) |
 | `hwm_debug_dump_gm` | 1.0 | Копирует в буфер данные страницы (бой, протокол боёв, любая другая) в виде JSON: для отладки и доработки скриптов | [Установить](https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_debug_dump_gm.user.js) |
 | `hwm_exp_protocol_gm` | 2.5 | На главной показывает, успеете ли взять умелку фракции до апа уровня, с прогнозом по боям ГТ. В протоколе загружает итоги боёв - всех или только ГТ - и считает по ним среднюю умку. Фильтр протокола - hwm_warlog_filter_gm | [Установить](https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_exp_protocol_gm.user.js) |
 | `hwm_hero_mana_gm` | 0.4 | Показывает ману героев во время боя (сейчас/макс) под фигуркой героя | [Установить](https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_hero_mana_gm.user.js) |
@@ -14,7 +15,7 @@
 
 ## Лицензия
 
-Все скрипты распространяются по лицензии [MIT](LICENSE).
+Все скрипты распространяются по лицензии [MIT](LICENSE). `battle_damage_tooltip_gm` — форк [battle_damage_tooltip](https://greasyfork.org/scripts/463617-battle-damage-tooltip) (автор Something begins) под той же лицензией. Весь функционал там его; в форке изменены только две вещи ради совместимости с battleHelper (fixed), обе помечены в коде комментарием «ФОРК».
 
 ## Разработка
 
