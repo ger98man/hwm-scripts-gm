@@ -4,7 +4,7 @@
 // @license        MIT
 // @namespace      http://tampermonkey.net/
 // @description    Просмотр урона любого отряда, улучшенный лог боя, фиксы и фичи. Форк с совместимостью с battleHelper (fixed)
-// @version        3.2.3
+// @version        3.2.4
 // @tag            hwm-gm
 // @homepageURL    https://github.com/ger98man/hwm-scripts-gm
 // @updateURL      https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/battle_damage_tooltip_gm.user.js
@@ -25,10 +25,15 @@
 //           https://greasyfork.org/scripts/463617-battle-damage-tooltip
 // Весь функционал и почти весь код - его. За обновлениями оригинала следите там же.
 //
-// Отличий от оригинала два, оба про совместимость с battleHelper (fixed):
-//   1. patchFunction не пересобирает функцию, в которой не нашёл свой шаблон
-//   2. calcinitiative патчится обёрткой, а не пересборкой исходника
-// Оба помечены в коде комментарием "ФОРК". Подробности - tasks/bdt-closure-fix/plan.md
+// Отличие от оригинала одно, про совместимость с battleHelper (fixed):
+//   patchFunction не пересобирает функцию, в которой не нашёл свой шаблон.
+// Оно помечено в коде комментарием "ФОРК". Подробности - tasks/bdt-closure-fix/plan.md
+//
+// Было и второе отличие - calcinitiative патчился обёрткой вместо пересборки исходника.
+// Отменено: battleHelper 0.98.9 держит на этом свойстве аксессор, чей сеттер кладёт
+// присвоенное внутрь своей обёртки, и наша обёртка замыкала вызовы в кольцо
+// (RangeError: Maximum call stack size exceeded). Обёртку сюда больше не вешать -
+// подробности в tasks/bdt-initiative-recursion/plan.md
 
 const keyboardKeycodes = {
     "backspace": 8,
@@ -1939,23 +1944,17 @@ function init() {
         `document.getElementById('cre_info_head').innerHTML = this.get_name_html(i);
         document.querySelector(".info_head_name").insertAdjacentHTML("beforeend", \`&nbsp;\${this.obj[i].nownumber !== this.obj[i].maxnumber ? "<span><s>" + this.obj[i].maxnumber + "</s></span>" : ""} &nbsp;&nbsp;<span>\${this.obj[i].nownumber !== 0 ? (this.obj[i].nownumber - 1) * this.obj[i].maxhealth + this.obj[i].nowhealth : 0} ${LOCALE === "en" ? "hp" : "хп"} </span>\`);document.querySelector(".info_head_name").insertAdjacentHTML("beforebegin", \`<span title="${L.ui.filterLabelCre}" id="cre\${this.obj[i].obj_index}" class="follow-cre-filtered-button">📜</span>\`);`
     )
-    // ФОРК: здесь была пересборка исходника через patchFunction. Она ломает чужие обёртки,
-    // а кто обернёт calcinitiative первым - battleHelper или мы - это гонка загрузки.
-    // Обёртка от порядка не зависит и чужое замыкание не трогает.
-    // Движок присваивает nowturnobj ровно один раз (show_polep.js), последней значимой
-    // строкой calcinitiative: после неё только `if (command!='') lastobj = 0;` и `return k;`.
-    // Поэтому хук после вызова равнозначен прежней вставке внутрь тела.
-    const engineCalcInitiative = stage.pole.calcinitiative;
-    stage.pole.calcinitiative = function () {
-        const result = engineCalcInitiative.apply(this, arguments);
-        const turnObj = unsafeWindow.nowturnobj;
-        if (typeof unsafeWindow.lastObject !== "undefined" && unsafeWindow.lastObject !== turnObj) {
-            unsafeWindow.wrapLastTurn();
-            unsafeWindow.showtext();
-        }
-        unsafeWindow.lastObject = turnObj;
-        return result;
-    };
+    patchFunction(
+        stage.pole,
+        "calcinitiative",
+        "nowturnobj = k;",
+        `nowturnobj = k;
+     if (typeof lastObject !== "undefined" && lastObject !== nowturnobj) {
+       wrapLastTurn();
+       showtext();
+     }
+     lastObject = nowturnobj;`
+    );
 
     patchFunction(
         unsafeWindow,
