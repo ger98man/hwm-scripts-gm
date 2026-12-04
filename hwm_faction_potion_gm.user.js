@@ -4,7 +4,7 @@
 // @license        MIT
 // @namespace      hwm_faction_potion
 // @description    На главной показывает активные зелья фракций: сколько осталось времени и какую умелку зелье даёт на вашем боевом уровне
-// @version        0.2
+// @version        0.3
 // @tag            hwm-gm
 // @homepageURL    https://github.com/ger98man/hwm-scripts-gm
 // @updateURL      https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_faction_potion_gm.user.js
@@ -61,6 +61,7 @@
   const MINUTE_MS = 60000;
   const HOUR_MS = 60 * MINUTE_MS;
   const DAY_MS = 24 * HOUR_MS;
+  const SOON_MS = 2 * DAY_MS;
 
   // Potions: null - ещё не знаем, [] - активных зелий нет; Failed - страница персонажа не прочиталась
   const state = { Potions: null, Failed: false, Offset: null };
@@ -191,18 +192,25 @@
     return { Level: POTION_SKILL[level], IsBeyondTable: combatLevel > POTION_SKILL_MAX_LEVEL };
   }
 
-  function caption(text) {
-    return '<span class="hwm_fp_k">' + text + '</span>';
-  }
-
   function leftText(potion, isApprox) {
     if (!(potion.Left > 0)) return 'истекло';
     return (isApprox ? '~' : '') + formatLeft(potion.Left);
   }
 
+  const SEP = '<span class="hwm_fp_sep">\u00b7</span>';
+
+  // Меньше двух суток - остаток красим красным: зелье пора обновлять
+  function leftHtml(potion, isApprox) {
+    const text = leftText(potion, isApprox);
+    if (potion.Left >= SOON_MS) return text;
+    return '<span class="hwm_fp_soon">' + text + '</span>';
+  }
+
   function rowHtml(potion, isApprox) {
-    return '<div class="hwm_fp_row"><b>' + escapeHtml(potion.Name) + '</b> <b>' +
-      leftText(potion, isApprox) + '</b> ' + caption('· до ' + potion.Until) + '</div>';
+    return '<div class="hwm_fp_row">' +
+      '<b>' + escapeHtml(potion.Name) + '</b>' + SEP +
+      leftHtml(potion, isApprox) + SEP +
+      '<span class="hwm_fp_k">до ' + potion.Until + '</span></div>';
   }
 
   function rowTitle(potion, isApprox) {
@@ -320,6 +328,8 @@
       '.hwm_fp_icon {vertical-align:-3px; margin-right:4px;}' +
       '.hwm_fp_mark {vertical-align:middle; margin-left:4px;}' +
       '.hwm_fp_row {margin-top:3px; padding-top:3px; border-top:1px solid #ece3cd;}' +
+      '.hwm_fp_sep {color:#b3a68a; margin:0 5px;}' +
+      '.hwm_fp_soon {color:#a3271f;}' +
       '.hwm_fp_k {color:#696156;}' +
       '.hwm_fp_note {font-size:9px; color:#8a806f; margin-top:3px;}'
     );
