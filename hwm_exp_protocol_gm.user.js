@@ -4,7 +4,7 @@
 // @license        MIT
 // @namespace      hwm_bmxcs_personal
 // @description    На главной показывает, успеете ли взять следующую умелку текущей фракции до апа уровня, с прогнозом по боям ГТ. В протоколе загружает итоги боёв - всех или только ГТ. Фильтр протокола - hwm_warlog_filter_gm
-// @version        2.5
+// @version        2.6
 // @tag            hwm-gm
 // @homepageURL    https://github.com/ger98man/hwm-scripts-gm
 // @updateURL      https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_exp_protocol_gm.user.js
@@ -27,8 +27,11 @@
   const SCRIPT_TITLE = 'Экспоумка';
   const SCRIPT_VERSION = GM_info.script.version;
 
-  // Сколько умения нужно для каждого уровня умелки фракции (уровень 1 - первый элемент)
-  const SKILL_THRESHOLDS = [20, 50, 90, 160, 280, 500, 900, 1600, 2900, 5300, 9600, 17300];
+  // Сколько умения нужно для каждого уровня умелки фракции (уровень 1 - первый элемент).
+  // Числа из справки, раздел «Таблицы опыта», «Таблица умений»:
+  // https://www.heroeswm.ru/ob-igre-tablicy-opyta
+  // Длина массива задаёт и потолок умелки: на последнем уровне блок пишет «максимальная».
+  const SKILL_THRESHOLDS = [20, 50, 90, 160, 280, 500, 900, 1600, 2900, 5300, 9600, 17300, 35000, 70000];
   const STORED_BATTLES = 200;
   const AVERAGED_BATTLES = 50;
   const LOAD_PARALLEL = 4;      // сколько боёв загружать одновременно
