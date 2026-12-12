@@ -3,8 +3,8 @@
 // @author         ger98man
 // @license        MIT
 // @namespace      hwm_heal_timer
-// @description    Сколько осталось до полного восстановления здоровья героя и когда будет 100%: на главной рядом с «Готовность армии», на всех страницах - под сердечком в верхней панели
-// @version        0.2
+// @description    Сколько осталось до полного восстановления здоровья героя и когда будет 100%: на главной рядом с «Готовность армии», на остальных страницах - под сердечком в верхней панели
+// @version        0.3
 // @tag            hwm-gm
 // @homepageURL    https://github.com/ger98man/hwm-scripts-gm
 // @updateURL      https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_heal_timer_gm.user.js
@@ -76,14 +76,6 @@
     '.hwm-heal-home.full{color:#006400;}';
   document.head.appendChild(style);
 
-  // Плашка под сердечком в верхней панели - на всех страницах
-  let badge = null;
-  if (canvas) {
-    badge = document.createElement('div');
-    badge.className = 'hwm-heal-timer';
-    document.body.appendChild(badge);
-  }
-
   // На главной: строка "Готовность армии: 74%" - процент обновляем на лету
   // и дописываем рядом, сколько осталось и когда будет 100%
   let homePercent = null;
@@ -97,6 +89,14 @@
     homeTimer = document.createElement('span');
     homeTimer.className = 'hwm-heal-home';
     homePercent.parentNode.insertBefore(homeTimer, homePercent.nextSibling);
+  }
+
+  // Плашка под сердечком в верхней панели - на остальных страницах; на главной таймер уже есть
+  let badge = null;
+  if (canvas && !homeTimer) {
+    badge = document.createElement('div');
+    badge.className = 'hwm-heal-timer';
+    document.body.appendChild(badge);
   }
 
   if (!badge && !homeTimer) return;
