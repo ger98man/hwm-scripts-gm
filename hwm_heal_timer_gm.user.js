@@ -3,8 +3,8 @@
 // @author         ger98man
 // @license        MIT
 // @namespace      hwm_heal_timer
-// @description    Под сердечком в верхней панели показывает здоровье героя и сколько осталось до полного восстановления, в подсказке - время, когда будет 100%
-// @version        0.1
+// @description    Сколько осталось до полного восстановления здоровья героя и когда будет 100%: на главной рядом с «Готовность армии», на всех страницах - под сердечком в верхней панели
+// @version        0.2
 // @tag            hwm-gm
 // @homepageURL    https://github.com/ger98man/hwm-scripts-gm
 // @updateURL      https://raw.githubusercontent.com/ger98man/hwm-scripts-gm/main/hwm_heal_timer_gm.user.js
@@ -56,26 +56,50 @@
   const original = w.top_line_draw_canvas_heart;
   if (typeof original === 'function') {
     w.top_line_draw_canvas_heart = function (heart, max, full) {
-      setState(heart, max, full);
-      update();
+      try {
+        setState(heart, max, full);
+        update();
+      } catch (e) {}
       return original.apply(this, arguments);
     };
   }
 
   const canvas = document.getElementById('heart');
-  if (!canvas || !state) return;
 
   const style = document.createElement('style');
   style.textContent =
     '.hwm-heal-timer{position:fixed;z-index:100000;transform:translateX(-50%);pointer-events:auto;' +
     'padding:0 3px;border-radius:3px;background:rgba(110,0,0,.85);color:#fff;' +
     'font:bold 10px Verdana,Arial,sans-serif;line-height:13px;white-space:nowrap;cursor:default;}' +
-    '.hwm-heal-timer.full{background:rgba(0,90,0,.85);}';
+    '.hwm-heal-timer.full{background:rgba(0,90,0,.85);}' +
+    '.hwm-heal-home{color:#8b0000;font-weight:bold;}' +
+    '.hwm-heal-home.full{color:#006400;}';
   document.head.appendChild(style);
 
-  const badge = document.createElement('div');
-  badge.className = 'hwm-heal-timer';
-  document.body.appendChild(badge);
+  // Плашка под сердечком в верхней панели - на всех страницах
+  let badge = null;
+  if (canvas) {
+    badge = document.createElement('div');
+    badge.className = 'hwm-heal-timer';
+    document.body.appendChild(badge);
+  }
+
+  // На главной: строка "Готовность армии: 74%" - процент обновляем на лету
+  // и дописываем рядом, сколько осталось и когда будет 100%
+  let homePercent = null;
+  let homeTimer = null;
+  const readinessLabel = Array.prototype.find.call(document.querySelectorAll('b'), function (b) {
+    return b.textContent.trim() === 'Готовность армии:';
+  });
+  if (readinessLabel && readinessLabel.nextSibling && readinessLabel.nextSibling.nodeType === 3 &&
+      /\d+\s*%/.test(readinessLabel.nextSibling.nodeValue)) {
+    homePercent = readinessLabel.nextSibling;
+    homeTimer = document.createElement('span');
+    homeTimer.className = 'hwm-heal-home';
+    homePercent.parentNode.insertBefore(homeTimer, homePercent.nextSibling);
+  }
+
+  if (!badge && !homeTimer) return;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -93,6 +117,7 @@
 
   // Подпись под сердечком; шапка может двигаться при прокрутке, поэтому место считаем каждый раз
   function place() {
+    if (!badge) return;
     const r = canvas.getBoundingClientRect();
     badge.style.display = r.width > 0 ? 'block' : 'none';
     badge.style.left = (r.left + r.width / 2) + 'px';
@@ -104,16 +129,23 @@
     const now = Date.now();
     const doneAt = state.start + (100 - state.percent) / 100 * state.full * 1000;
     const left = Math.max(0, Math.ceil((doneAt - now) / 1000));
-    const percent = Math.min(100, state.percent + (now - state.start) / 1000 / state.full * 100);
-    badge.classList.toggle('full', left === 0);
-    if (left === 0) {
-      badge.textContent = '100%';
-      badge.title = 'Здоровье героя восстановлено';
-    } else {
-      badge.textContent = formatLeft(left);
-      badge.title = 'Здоровье ' + Math.floor(percent) + '%, полностью восстановится в ' + clock(doneAt);
+    const percent = left === 0 ? 100 :
+      Math.min(99, Math.floor(state.percent + (now - state.start) / 1000 / state.full * 100));
+
+    if (badge) {
+      badge.classList.toggle('full', left === 0);
+      badge.textContent = left === 0 ? '100%' : formatLeft(left);
+      badge.title = left === 0 ? 'Здоровье героя восстановлено' :
+        'Здоровье ' + percent + '%, полностью восстановится в ' + clock(doneAt);
+      place();
     }
-    place();
+
+    if (homeTimer) {
+      homePercent.nodeValue = ' ' + percent + '% ';
+      homeTimer.classList.toggle('full', left === 0);
+      homeTimer.textContent = left === 0 ? '' :
+        '(осталось ' + formatLeft(left) + ', 100% в ' + clock(doneAt) + ') ';
+    }
   }
 
   update();
